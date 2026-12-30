@@ -70,7 +70,6 @@ const renderCalendarSlots = (slots) => {
     return;
   }
 
-  // group by date
   const grouped = {};
   slots.forEach(s => {
     const key = s.slot_date;
@@ -84,17 +83,17 @@ const renderCalendarSlots = (slots) => {
     const items = grouped[date].sort((a,b) => String(a.slot_time).localeCompare(String(b.slot_time)));
 
     return `
-      <article class="day-card card">
+      <article class="day-card">
         <h3 class="day-title">${fmtDate(date)}</h3>
         <div class="day-slots">
           ${items.map(s => {
             const isBooked = !!s.is_booked;
             return `
               <div class="slot-row">
-                <div class="slot-time"><strong>${s.slot_time}</strong></div>
-                <div class="slot-subject">${isBooked ? "-" : subjectDropdownHtml(s.id)}</div>
-                <div class="slot-status">${isBooked ? "Booked/Requested" : "Available"}</div>
-                <div class="slot-action">
+                <div><strong>${s.slot_time}</strong></div>
+                <div>${isBooked ? "-" : subjectDropdownHtml(s.id)}</div>
+                <div>${isBooked ? "Booked/Requested" : "Available"}</div>
+                <div>
                   <button class="btn-mini" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
                     ${isBooked ? "Unavailable" : "Request"}
                   </button>
@@ -186,3 +185,4 @@ const init = async () => {
 };
 
 init();
+
