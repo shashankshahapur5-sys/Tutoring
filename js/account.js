@@ -24,12 +24,12 @@ const statusBadge = (s) => {
   const v = (s || "pending").toLowerCase();
   const color = v === "approved" ? "#16784c" : v === "rejected" ? "#a12828" : v === "cancelled" ? "#666" : "#8a6200";
   const bg = v === "approved" ? "#e7f8ee" : v === "rejected" ? "#ffe9e9" : v === "cancelled" ? "#f0f0f0" : "#fff5dd";
-  return `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:${bg};color:${color};font-size:12px;font-weight:700">${v}</span>`;
+  return `<span style="display:inline-block;padding:4px 8px;border-radius:999px;background:${bg};color:${color};font-size:11px;font-weight:700">${v}</span>`;
 };
 
 const subjectDropdownHtml = (slotId) => {
   const options = SUBJECT_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
-  return `<select data-subject-for="${slotId}" class="subject-select">${options}</select>`;
+  return `<select data-subject-for="${slotId}" class="subject-select" style="width:100%;padding:6px;border:1px solid #d9e2f0;border-radius:8px;">${options}</select>`;
 };
 
 const renderMyRequests = (rows) => {
@@ -64,47 +64,59 @@ const loadMyRequests = async () => {
   renderMyRequests(data);
 };
 
-const renderCalendarSlots = (slots) => {
+function renderCalendarGrid(slots) {
   if (!slots?.length) {
-    slotsBody.innerHTML = `<article class="card"><p class="muted">No upcoming slots available.</p></article>`;
+    slotsBody.innerHTML = `<div class="card"><p class="muted">No upcoming slots available.</p></div>`;
     return;
   }
 
-  const grouped = {};
-  slots.forEach(s => {
-    const key = s.slot_date;
-    if (!grouped[key]) grouped[key] = [];
-    grouped[key].push(s);
+  const dates = [...new Set(slots.map(s => s.slot_date))].sort();
+  const times = [...new Set(slots.map(s => s.slot_time))].sort();
+
+  const slotByDateTime = new Map();
+  slots.forEach(s => slotByDateTime.set(`${s.slot_date}|${s.slot_time}`, s));
+
+  let html = `<div style="overflow:auto;"><table style="width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e8f1;border-radius:12px;overflow:hidden;">`;
+
+  // Header row
+  html += `<thead><tr>
+    <th style="padding:10px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:100px;">Time</th>
+    ${dates.map(d => `<th style="padding:10px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:220px;">${fmtDate(d)}</th>`).join("")}
+  </tr></thead>`;
+
+  // Body rows (times)
+  html += `<tbody>`;
+  times.forEach(t => {
+    html += `<tr><td style="padding:10px;border-bottom:1px solid #eef2f8;font-weight:700;vertical-align:top;">${t}</td>`;
+
+    dates.forEach(d => {
+      const s = slotByDateTime.get(`${d}|${t}`);
+      if (!s) {
+        html += `<td style="padding:10px;border-bottom:1px solid #eef2f8;background:#fafcff;"><span class="muted">—</span></td>`;
+        return;
+      }
+
+      const isBooked = !!s.is_booked;
+      html += `
+        <td style="padding:10px;border-bottom:1px solid #eef2f8;vertical-align:top;">
+          <div style="display:grid;gap:8px;">
+            <div>${isBooked ? "-" : subjectDropdownHtml(s.id)}</div>
+            <div>${isBooked ? "Booked/Requested" : "Available"}</div>
+            <div>
+              <button class="btn-mini" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
+                ${isBooked ? "Unavailable" : "Request"}
+              </button>
+            </div>
+          </div>
+        </td>
+      `;
+    });
+
+    html += `</tr>`;
   });
+  html += `</tbody></table></div>`;
 
-  const dates = Object.keys(grouped).sort();
-
-  slotsBody.innerHTML = dates.map(date => {
-    const items = grouped[date].sort((a,b) => String(a.slot_time).localeCompare(String(b.slot_time)));
-
-    return `
-      <article class="day-card">
-        <h3 class="day-title">${fmtDate(date)}</h3>
-        <div class="day-slots">
-          ${items.map(s => {
-            const isBooked = !!s.is_booked;
-            return `
-              <div class="slot-row">
-                <div><strong>${s.slot_time}</strong></div>
-                <div>${isBooked ? "-" : subjectDropdownHtml(s.id)}</div>
-                <div>${isBooked ? "Booked/Requested" : "Available"}</div>
-                <div>
-                  <button class="btn-mini" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
-                    ${isBooked ? "Unavailable" : "Request"}
-                  </button>
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      </article>
-    `;
-  }).join("");
+  slotsBody.innerHTML = html;
 
   document.querySelectorAll("button[data-slot]").forEach(btn => {
     btn.addEventListener("click", async () => {
@@ -132,7 +144,6 @@ const renderCalendarSlots = (slots) => {
       };
 
       const { error } = await supabase.from("bookings").insert(payload);
-
       if (error) {
         bookingMessage.textContent = error.message;
         btn.disabled = false;
@@ -144,7 +155,7 @@ const renderCalendarSlots = (slots) => {
       await loadMyRequests();
     });
   });
-};
+}
 
 const loadSlots = async () => {
   const { data, error } = await supabase
@@ -154,12 +165,12 @@ const loadSlots = async () => {
     .order("slot_time", { ascending: true });
 
   if (error) {
-    slotsBody.innerHTML = `<article class="card"><p class="muted">${error.message}</p></article>`;
+    slotsBody.innerHTML = `<div class="card"><p class="muted">${error.message}</p></div>`;
     return;
   }
 
   slotMap = new Map((data || []).map(s => [Number(s.id), s]));
-  renderCalendarSlots(data || []);
+  renderCalendarGrid(data || []);
 };
 
 const init = async () => {
@@ -185,4 +196,3 @@ const init = async () => {
 };
 
 init();
-
