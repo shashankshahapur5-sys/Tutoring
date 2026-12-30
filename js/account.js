@@ -87,7 +87,7 @@ const loadSlots = async () => {
     return;
   }
 
-  // NOTE: with your SQL view, slot is booked only if pending/approved exists.
+  // Slot unavailable only for pending/approved (as defined by SQL view)
   slotsBody.innerHTML = data.map(s => {
     const isBooked = !!s.is_booked;
     return `
@@ -120,8 +120,8 @@ const loadSlots = async () => {
       const payload = {
         user_id: currentUser.id,
         slot_id: slotId,
-        lesson_date: slot.slot_date,   // compatibility fields
-        lesson_time: slot.slot_time,   // compatibility fields
+        lesson_date: slot.slot_date,
+        lesson_time: slot.slot_time,
         name: currentUser.user_metadata?.full_name || "Student",
         email: currentUser.email || "",
         level: "A-Level",
@@ -139,7 +139,7 @@ const loadSlots = async () => {
       }
 
       bookingMessage.textContent = "Request sent for admin approval.";
-      await loadSlots();       // rejected/cancelled slots reappear as available from view
+      await loadSlots();
       await loadMyRequests();
     });
   });
@@ -154,7 +154,7 @@ const init = async () => {
 
   currentUser = uData.user;
 
-  // keep admin out of student portal
+  // Keep admin out of student portal
   if ((currentUser.email || "").toLowerCase() === ADMIN_EMAIL) {
     window.location.replace("admin.html");
     return;
