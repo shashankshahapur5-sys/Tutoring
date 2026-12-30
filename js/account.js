@@ -27,18 +27,9 @@ const statusBadge = (s) => {
   return `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:${bg};color:${color};font-size:12px;font-weight:700">${v}</span>`;
 };
 
-const subjectDropdownHtml = (slotId) => {
-  const options = SUBJECT_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
-  return `<select data-subject-for="${slotId}" class="subject-select">${options}</select>`;
-};
-
 const renderMyRequests = (rows) => {
   if (!rows?.length) {
-    bookingList.innerHTML = `
-      <article class="card">
-        <h3>No requests yet</h3>
-        <p class="muted">Pick an available slot above.</p>
-      </article>`;
+    bookingList.innerHTML = `<article class="card"><h3>No requests yet</h3><p class="muted">Pick an available slot below.</p></article>`;
     return;
   }
 
@@ -68,42 +59,52 @@ const loadMyRequests = async () => {
   renderMyRequests(data);
 };
 
-const loadSlots = async () => {
-  const { data, error } = await supabase
-    .from("slots_with_status")
-    .select("*")
-    .order("slot_date", { ascending: true })
-    .order("slot_time", { ascending: true });
+const dayKey = (d) => d;
 
-  if (error) {
-    slotsBody.innerHTML = `<tr><td colspan="5" class="muted">${error.message}</td></tr>`;
+const subjectDropdownHtml = (slotId) => {
+  const options = SUBJECT_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
+  return `<select data-subject-for="${slotId}" class="subject-select" style="padding:6px;border:1px solid #d9e2f0;border-radius:8px;">${options}</select>`;
+};
+
+const renderCalendarSlots = (slots) => {
+  if (!slots?.length) {
+    slotsBody.innerHTML = `<div class="card"><p class="muted">No upcoming slots available.</p></div>`;
     return;
   }
 
-  slotMap = new Map((data || []).map(s => [Number(s.id), s]));
+  // group by date
+  const grouped = slots.reduce((acc, s) => {
+    const key = dayKey(s.slot_date);
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(s);
+    return acc;
+  }, {});
 
-  if (!data?.length) {
-    slotsBody.innerHTML = `<tr><td colspan="5" class="muted">No slots available yet.</td></tr>`;
-    return;
-  }
+  const dates = Object.keys(grouped).sort();
 
-  // Slot unavailable only for pending/approved (as defined by SQL view)
-  slotsBody.innerHTML = data.map(s => {
-    const isBooked = !!s.is_booked;
-    return `
-      <tr>
-        <td>${fmtDate(s.slot_date)}</td>
-        <td>${s.slot_time}</td>
-        <td>${isBooked ? "-" : subjectDropdownHtml(s.id)}</td>
-        <td>${isBooked ? "Booked/Requested" : "Available"}</td>
-        <td>
-          <button class="btn-mini" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
-            ${isBooked ? "Unavailable" : "Request"}
-          </button>
-        </td>
-      </tr>
-    `;
-  }).join("");
+  slotsBody.innerHTML = dates.map(date => {
+  const items = grouped[date].sort((a,b)=>String(a.slot_time).localeCompare(String(b.slot_time)));
+  return `
+    <article class="day-card">
+      <h3 class="day-title">${fmtDate(date)}</h3>
+      ${items.map(s => {
+        const isBooked = !!s.is_booked;
+        return `
+          <div class="slot-row">
+            <div class="slot-time">${s.slot_time}</div>
+            <div>${isBooked ? "-" : subjectDropdownHtml(s.id)}</div>
+            <div>${isBooked ? "Booked/Requested" : "Available"}</div>
+            <div>
+              <button class="btn-mini" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
+                ${isBooked ? "Unavailable" : "Request"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </article>
+  `;
+}).join("");
 
   document.querySelectorAll("button[data-slot]").forEach(btn => {
     btn.addEventListener("click", async () => {
@@ -145,6 +146,22 @@ const loadSlots = async () => {
   });
 };
 
+const loadSlots = async () => {
+  const { data, error } = await supabase
+    .from("slots_with_status")
+    .select("*")
+    .order("slot_date", { ascending: true })
+    .order("slot_time", { ascending: true });
+
+  if (error) {
+    slotsBody.innerHTML = `<div class="card"><p class="muted">${error.message}</p></div>`;
+    return;
+  }
+
+  slotMap = new Map((data || []).map(s => [Number(s.id), s]));
+  renderCalendarSlots(data || []);
+};
+
 const init = async () => {
   const { data: sData, error: sErr } = await supabase.auth.getSession();
   if (sErr || !sData?.session) return goLogin();
@@ -154,7 +171,6 @@ const init = async () => {
 
   currentUser = uData.user;
 
-  // Keep admin out of student portal
   if ((currentUser.email || "").toLowerCase() === ADMIN_EMAIL) {
     window.location.replace("admin.html");
     return;
@@ -169,3 +185,4 @@ const init = async () => {
 };
 
 init();
+
