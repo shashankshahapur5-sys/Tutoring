@@ -29,7 +29,7 @@ const statusBadge = (s) => {
 
 const subjectDropdownHtml = (slotId) => {
   const options = SUBJECT_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
-  return `<select data-subject-for="${slotId}" class="subject-select" style="width:100%;padding:6px;border:1px solid #d9e2f0;border-radius:8px;">${options}</select>`;
+  return `<select data-subject-for="${slotId}" class="subject-select" style="width:100%;padding:4px 6px;border:1px solid #d9e2f0;border-radius:6px;font-size:12px;">${options}</select>`;
 };
 
 const renderMyRequests = (rows) => {
@@ -81,7 +81,7 @@ function renderCalendarGrid(slots) {
   // Header row
   html += `<thead><tr>
     <th style="padding:10px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:100px;">Time</th>
-    ${dates.map(d => `<th style="padding:10px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:220px;">${fmtDate(d)}</th>`).join("")}
+    ${dates.map(d => `<th style="padding:10px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:150px;">${fmtDate(d)}</th>`).join("")}
   </tr></thead>`;
 
   // Body rows (times)
@@ -99,11 +99,11 @@ function renderCalendarGrid(slots) {
       const isBooked = !!s.is_booked;
       html += `
         <td style="padding:10px;border-bottom:1px solid #eef2f8;vertical-align:top;">
-          <div style="display:grid;gap:8px;">
+          <div style="display:grid;gap:6px;font-size:13px;">
             <div>${isBooked ? "-" : subjectDropdownHtml(s.id)}</div>
             <div>${isBooked ? "Booked/Requested" : "Available"}</div>
             <div>
-              <button class="btn-mini" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
+              <button class="btn-mini" style="padding:5px 8px;font-size:12px;" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
                 ${isBooked ? "Unavailable" : "Request"}
               </button>
             </div>
@@ -196,3 +196,4 @@ const init = async () => {
 };
 
 init();
+
