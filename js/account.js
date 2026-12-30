@@ -57,7 +57,7 @@ const statusBadge = (s) => {
 
 const subjectDropdownHtml = (slotId) => {
   const options = SUBJECT_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
-  return `<select data-subject-for="${slotId}" class="subject-select" style="width:100%;padding:4px 6px;border:1px solid #d9e2f0;border-radius:6px;font-size:12px;">${options}</select>`;
+  return `<select data-subject-for="${slotId}" class="subject-select" style="width:100%;padding:4px 6px;border:1px solid #d9e2f0;border-radius:6px;font-size:11px;">${options}</select>`;
 };
 
 const renderMyRequests = (rows) => {
@@ -187,10 +187,10 @@ function renderCalendarGrid(slots) {
       <table style="width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e8f1;border-radius:12px;overflow:hidden;">
         <thead>
           <tr>
-            <th style="padding:6px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:70px;">Time</th>
+            <th style="padding:6px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:62px;">Time</th>
             ${weekDates.map(d => `
-              <th style="padding:6px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:125px;">
-                <div style="font-size:12px;color:#5f6f88;">${weekdayShort(d)}</div>
+              <th style="padding:6px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:110px;">
+                <div style="font-size:11px;color:#5f6f88;">${weekdayShort(d)}</div>
                 <div>${fmtDate(d)}</div>
               </th>
             `).join("")}
@@ -216,7 +216,7 @@ function renderCalendarGrid(slots) {
             <div>${isBooked ? "-" : subjectDropdownHtml(s.id)}</div>
             <div>${isBooked ? "Booked/Requested" : "Available"}</div>
             <div>
-              <button class="btn-mini" style="padding:5px 8px;font-size:12px;" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
+              <button class="btn-mini" style="padding:4px 6px;font-size:11px;" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
                 ${isBooked ? "Unavailable" : "Request"}
               </button>
             </div>
@@ -283,4 +283,5 @@ const init = async () => {
 };
 
 init();
+
 
