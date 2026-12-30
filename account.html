@@ -15,6 +15,15 @@
     .btn-mini[disabled] { opacity: .5; cursor: not-allowed; }
     .subject-select { padding: 7px 8px; border: 1px solid #d9e2f0; border-radius: 8px; min-width: 170px; }
   </style>
+<style>
+.calendar-slots{display:grid;gap:14px}
+.day-card{border:1px solid #e4eaf5;border-radius:12px;padding:14px;background:#fff}
+.day-title{margin:0 0 10px 0;font-family:Manrope,Arial,sans-serif;font-size:20px}
+.day-slots{display:grid;gap:8px}
+.slot-row{display:grid;grid-template-columns:120px 1fr 160px 130px;gap:10px;align-items:center;padding:10px;border:1px solid #eef2f8;border-radius:10px}
+.subject-select{padding:7px 8px;border:1px solid #d9e2f0;border-radius:8px;min-width:170px;background:#fff}
+@media(max-width:900px){.slot-row{grid-template-columns:1fr;gap:8px}}
+</style>
 </head>
 <body>
   <header class="site-header">
@@ -40,8 +49,7 @@
         <h2>Available lesson times</h2>
         <p class="muted">Select a subject and send a request for admin approval.</p>
         <div class="slot-table-wrap">
-  <div id="slotsBody" class="calendar-slots">
-    <div class="card"><p class="muted">Loading slots...</p></div>
+  <div id="slotsBody" class="calendar-slots"><div class="card"><p class="muted">Loading slots...</p></div></div>
   </div>
 </div>
   </div>
@@ -65,4 +73,5 @@
   <script type="module" src="js/account.js?v=finalhtml1"></script>
 </body>
 </html>
+
 
