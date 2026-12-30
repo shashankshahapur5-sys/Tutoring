@@ -4,4 +4,3 @@ export const supabase = createClient(
   "sb_publishable_xXJbj9NhR1sizHcp0GUVQw_tc5YCa_x"
 );
 
-
