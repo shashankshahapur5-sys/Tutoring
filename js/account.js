@@ -1,0 +1,110 @@
+﻿import { supabase } from "./supabaseClient.js";
+const ADMIN_EMAIL = "shashankshahapur5@gmail.com";
+
+const statusText = document.getElementById("statusText");
+const protectedApp = document.getElementById("protectedApp");
+const identity = document.getElementById("identity");
+const bookingList = document.getElementById("bookingList");
+const slotsBody = document.getElementById("slotsBody");
+const bookingMessage = document.getElementById("bookingMessage");
+
+let currentUser = null;
+let slotMap = new Map();
+
+const goLogin = () => window.location.replace("login.html");
+const fmtDate = (d)=>{ try{return new Date(d+"T00:00:00").toLocaleDateString();}catch{return d;} };
+
+const statusBadge = (s) => {
+  const v = (s || "pending").toLowerCase();
+  const color = v==="approved"?"#16784c":v==="rejected"?"#a12828":"#8a6200";
+  const bg = v==="approved"?"#e7f8ee":v==="rejected"?"#ffe9e9":"#fff5dd";
+  return <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:;color:;font-size:12px;font-weight:700"></span>;
+};
+
+function renderMyRequests(rows){
+  if (!rows?.length){
+    bookingList.innerHTML = <article class="card"><h3>No requests yet</h3><p class="muted">Pick an available slot above.</p></article>;
+    return;
+  }
+  bookingList.innerHTML = rows.map(r => 
+    <article class="card">
+      <h3> ()</h3>
+      <p><strong></strong> at <strong></strong></p>
+      <p class="muted"> · </p>
+      <p>Status: </p>
+      <p class="muted"></p>
+    </article>
+  ).join("");
+}
+
+async function loadMyRequests(){
+  const { data, error } = await supabase.from("bookings_with_slots").select("*").eq("user_id", currentUser.id).order("created_at",{ascending:false});
+  if (error) { bookingList.innerHTML = <article class="card"><p class="muted"></p></article>; return; }
+  renderMyRequests(data);
+}
+
+async function loadSlots(){
+  const { data, error } = await supabase.from("slots_with_status").select("*").order("slot_date",{ascending:true}).order("slot_time",{ascending:true});
+  if (error) { slotsBody.innerHTML = <tr><td colspan="4"></td></tr>; return; }
+  slotMap = new Map((data||[]).map(s=>[Number(s.id),s]));
+  if (!data?.length) { slotsBody.innerHTML = <tr><td colspan="4">No slots available yet.</td></tr>; return; }
+
+  slotsBody.innerHTML = data.map(s => 
+    <tr>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td><button class="btn-mini" data-slot="" ></button></td>
+    </tr>
+  ).join("");
+
+  document.querySelectorAll("button[data-slot]").forEach(btn=>{
+    btn.addEventListener("click", async ()=>{
+      const slotId = Number(btn.dataset.slot);
+      const slot = slotMap.get(slotId);
+      if (!slot) return;
+      btn.disabled = true;
+      bookingMessage.textContent = "Sending request...";
+
+      const payload = {
+        user_id: currentUser.id,
+        slot_id: slotId,
+        lesson_date: slot.slot_date,
+        lesson_time: slot.slot_time,
+        name: currentUser.user_metadata?.full_name || "Student",
+        email: currentUser.email || "",
+        level: "A-Level",
+        subject: "Mathematics",
+        notes: "",
+        status: "pending"
+      };
+
+      const { error } = await supabase.from("bookings").insert(payload);
+      if (error){ bookingMessage.textContent = error.message; btn.disabled = false; return; }
+      bookingMessage.textContent = "Request sent for admin approval.";
+      await loadSlots();
+      await loadMyRequests();
+    });
+  });
+}
+
+(async function init(){
+  const { data: sData } = await supabase.auth.getSession();
+  if (!sData?.session) return goLogin();
+
+  const { data: uData } = await supabase.auth.getUser();
+  if (!uData?.user) return goLogin();
+  currentUser = uData.user;
+
+  if ((currentUser.email || "").toLowerCase() === ADMIN_EMAIL) {
+    window.location.replace("admin.html");
+    return;
+  }
+
+  identity.textContent = Signed in as ;
+  statusText.textContent = "Session active.";
+  protectedApp.style.display = "block";
+
+  await loadSlots();
+  await loadMyRequests();
+})();

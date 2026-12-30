@@ -1,0 +1,33 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Login | Shashank Shahapur Tutoring</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="index.html">Shashank Shahapur <span>Tutoring</span></a>
+  <nav><a href="index.html">Home</a></nav>
+</header>
+<main class="page narrow">
+  <p class="eyebrow">SIGN IN</p>
+  <h1>Login</h1>
+  <p class="lead">One login page for both student and admin.</p>
+  <div class="notice">
+    <form id="authForm" class="form-grid">
+      <label>Email<input required type="email" name="email" placeholder="you@example.com"></label>
+      <label>Password<input required type="password" name="password" placeholder="Password"></label>
+      <div class="full actions">
+        <button class="button" type="button" id="signupBtn">Sign up</button>
+        <button class="button button-light" type="button" id="signinBtn">Sign in</button>
+        <button class="button button-light" type="button" id="signoutBtn">Sign out</button>
+      </div>
+    </form>
+    <p id="authMessage" class="muted"></p>
+  </div>
+</main>
+<footer><div><strong>Shashank Shahapur Tutoring</strong></div></footer>
+<script type="module" src="js/auth.js?v=final1"></script>
+</body>
+</html>
