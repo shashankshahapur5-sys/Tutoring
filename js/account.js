@@ -1,7 +1,14 @@
 ﻿import { supabase } from "./supabaseClient.js";
 
 const ADMIN_EMAIL = "shashankshahapur5@gmail.com";
-const SUBJECT_OPTIONS = ["Mathematics", "Further Mathematics", "Physics", "Chemistry"];
+const SUBJECT_OPTIONS = [
+  "Mathematics (A-Level)",
+  "Further Mathematics (A-Level)",
+  "Physics (A-Level)",
+  "Chemistry (A-Level)",
+  "Physics (GCSE)",
+  "Chemistry (GCSE)"
+];
 
 const statusText = document.getElementById("statusText");
 const protectedApp = document.getElementById("protectedApp");
@@ -283,6 +290,7 @@ const init = async () => {
 };
 
 init();
+
 
 
 
