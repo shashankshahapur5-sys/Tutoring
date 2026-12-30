@@ -27,6 +27,11 @@ const statusBadge = (s) => {
   return `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:${bg};color:${color};font-size:12px;font-weight:700">${v}</span>`;
 };
 
+const subjectDropdownHtml = (slotId) => {
+  const options = SUBJECT_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
+  return `<select data-subject-for="${slotId}" class="subject-select">${options}</select>`;
+};
+
 const renderMyRequests = (rows) => {
   if (!rows?.length) {
     bookingList.innerHTML = `<article class="card"><h3>No requests yet</h3><p class="muted">Pick an available slot below.</p></article>`;
@@ -59,52 +64,48 @@ const loadMyRequests = async () => {
   renderMyRequests(data);
 };
 
-const dayKey = (d) => d;
-
-const subjectDropdownHtml = (slotId) => {
-  const options = SUBJECT_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
-  return `<select data-subject-for="${slotId}" class="subject-select" style="padding:6px;border:1px solid #d9e2f0;border-radius:8px;">${options}</select>`;
-};
-
 const renderCalendarSlots = (slots) => {
   if (!slots?.length) {
-    slotsBody.innerHTML = `<div class="card"><p class="muted">No upcoming slots available.</p></div>`;
+    slotsBody.innerHTML = `<article class="card"><p class="muted">No upcoming slots available.</p></article>`;
     return;
   }
 
   // group by date
-  const grouped = slots.reduce((acc, s) => {
-    const key = dayKey(s.slot_date);
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(s);
-    return acc;
-  }, {});
+  const grouped = {};
+  slots.forEach(s => {
+    const key = s.slot_date;
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(s);
+  });
 
   const dates = Object.keys(grouped).sort();
 
   slotsBody.innerHTML = dates.map(date => {
-  const items = grouped[date].sort((a,b)=>String(a.slot_time).localeCompare(String(b.slot_time)));
-  return `
-    <article class="day-card">
-      <h3 class="day-title">${fmtDate(date)}</h3>
-      ${items.map(s => {
-        const isBooked = !!s.is_booked;
-        return `
-          <div class="slot-row">
-            <div class="slot-time">${s.slot_time}</div>
-            <div>${isBooked ? "-" : subjectDropdownHtml(s.id)}</div>
-            <div>${isBooked ? "Booked/Requested" : "Available"}</div>
-            <div>
-              <button class="btn-mini" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
-                ${isBooked ? "Unavailable" : "Request"}
-              </button>
-            </div>
-          </div>
-        `;
-      }).join("")}
-    </article>
-  `;
-}).join("");
+    const items = grouped[date].sort((a,b) => String(a.slot_time).localeCompare(String(b.slot_time)));
+
+    return `
+      <article class="day-card card">
+        <h3 class="day-title">${fmtDate(date)}</h3>
+        <div class="day-slots">
+          ${items.map(s => {
+            const isBooked = !!s.is_booked;
+            return `
+              <div class="slot-row">
+                <div class="slot-time"><strong>${s.slot_time}</strong></div>
+                <div class="slot-subject">${isBooked ? "-" : subjectDropdownHtml(s.id)}</div>
+                <div class="slot-status">${isBooked ? "Booked/Requested" : "Available"}</div>
+                <div class="slot-action">
+                  <button class="btn-mini" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
+                    ${isBooked ? "Unavailable" : "Request"}
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </article>
+    `;
+  }).join("");
 
   document.querySelectorAll("button[data-slot]").forEach(btn => {
     btn.addEventListener("click", async () => {
@@ -154,7 +155,7 @@ const loadSlots = async () => {
     .order("slot_time", { ascending: true });
 
   if (error) {
-    slotsBody.innerHTML = `<div class="card"><p class="muted">${error.message}</p></div>`;
+    slotsBody.innerHTML = `<article class="card"><p class="muted">${error.message}</p></article>`;
     return;
   }
 
@@ -185,4 +186,3 @@ const init = async () => {
 };
 
 init();
-
