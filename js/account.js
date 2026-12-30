@@ -184,12 +184,12 @@ function renderCalendarGrid(slots) {
       <strong>${fmtDate(weekDates[0])} - ${fmtDate(weekDates[6])}</strong>
     </div>
     <div style="overflow:auto;">
-      <table style="width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e8f1;border-radius:12px;overflow:hidden;">
+      <table style="width:100%;table-layout:fixed;border-collapse:collapse;background:#fff;border:1px solid #e3e8f1;border-radius:12px;overflow:hidden;">
         <thead>
           <tr>
-            <th style="padding:6px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:62px;">Time</th>
+            <th style="padding:4px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;width:58px;min-width:58px;max-width:58px;">Time</th>
             ${weekDates.map(d => `
-              <th style="padding:6px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:110px;">
+              <th style="padding:4px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;width:120px;min-width:120px;max-width:120px;">
                 <div style="font-size:11px;color:#5f6f88;">${weekdayShort(d)}</div>
                 <div>${fmtDate(d)}</div>
               </th>
@@ -200,23 +200,23 @@ function renderCalendarGrid(slots) {
   `;
 
   times.forEach(t => {
-    html += `<tr><td style="padding:6px;border-bottom:1px solid #eef2f8;font-weight:700;vertical-align:top;">${t}</td>`;
+    html += `<tr><td style="padding:4px;border-bottom:1px solid #eef2f8;font-weight:700;vertical-align:top;">${t}</td>`;
 
     weekDates.forEach(d => {
       const s = slotByDateTime.get(`${d}|${t}`);
       if (!s) {
-        html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;background:#fafcff;"><span class="muted">—</span></td>`;
+        html += `<td style="padding:4px;border-bottom:1px solid #eef2f8;background:#fafcff;"><span class="muted">—</span></td>`;
         return;
       }
 
       const isBooked = !!s.is_booked;
       html += `
-        <td style="padding:6px;border-bottom:1px solid #eef2f8;vertical-align:top;">
-          <div style="display:grid;gap:6px;font-size:13px;">
+        <td style="padding:4px;border-bottom:1px solid #eef2f8;vertical-align:top;">
+          <div style="display:grid;gap:4px;font-size:11px;line-height:1.2;">
             <div>${isBooked ? "-" : subjectDropdownHtml(s.id)}</div>
             <div>${isBooked ? "Booked/Requested" : "Available"}</div>
             <div>
-              <button class="btn-mini" style="padding:4px 6px;font-size:11px;" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
+              <button class="btn-mini" style="padding:3px 5px;font-size:10px;" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
                 ${isBooked ? "Unavailable" : "Request"}
               </button>
             </div>
@@ -283,5 +283,6 @@ const init = async () => {
 };
 
 init();
+
 
 
