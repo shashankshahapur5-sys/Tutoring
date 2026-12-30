@@ -1,12 +1,7 @@
 ﻿import { supabase } from "./supabaseClient.js";
 
 const ADMIN_EMAIL = "shashankshahapur5@gmail.com";
-const SUBJECT_OPTIONS = [
-  "Mathematics",
-  "Further Mathematics",
-  "Physics",
-  "Chemistry"
-];
+const SUBJECT_OPTIONS = ["Mathematics","Further Mathematics","Physics","Chemistry"];
 
 const statusText = document.getElementById("statusText");
 const protectedApp = document.getElementById("protectedApp");
@@ -60,7 +55,7 @@ async function loadMyRequests(){
 
 function subjectDropdownHtml(slotId) {
   const options = SUBJECT_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
-  return `<select data-subject-for="${slotId}" style="padding:6px 8px;border:1px solid #d9e2f0;border-radius:8px;">${options}</select>`;
+  return `<select data-subject-for="${slotId}" class="subject-select">${options}</select>`;
 }
 
 async function loadSlots(){
@@ -82,7 +77,6 @@ async function loadSlots(){
     return;
   }
 
-  // Now table has 5 columns: Date | Time | Subject | Status | Action
   slotsBody.innerHTML = data.map(s => `
     <tr>
       <td>${fmtDate(s.slot_date)}</td>
