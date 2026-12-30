@@ -12,12 +12,40 @@ const bookingMessage = document.getElementById("bookingMessage");
 
 let currentUser = null;
 let slotMap = new Map();
+let allSlots = [];
+let weekOffset = 0; // 0=current week, 1=next week, etc.
 
 const goLogin = () => window.location.replace("login.html");
 
 const fmtDate = (d) => {
   try { return new Date(d + "T00:00:00").toLocaleDateString(); }
   catch { return d; }
+};
+
+const weekdayShort = (d) => {
+  const dt = new Date(d + "T00:00:00");
+  return dt.toLocaleDateString(undefined, { weekday: "short" });
+};
+
+const startOfWeek = (dateObj) => {
+  const d = new Date(dateObj);
+  const day = (d.getDay() + 6) % 7; // Mon=0
+  d.setDate(d.getDate() - day);
+  d.setHours(0,0,0,0);
+  return d;
+};
+
+const addDays = (dateObj, n) => {
+  const d = new Date(dateObj);
+  d.setDate(d.getDate() + n);
+  return d;
+};
+
+const toISODate = (d) => {
+  const yr = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, "0");
+  const da = String(d.getDate()).padStart(2, "0");
+  return `${yr}-${mo}-${da}`;
 };
 
 const statusBadge = (s) => {
@@ -64,60 +92,14 @@ const loadMyRequests = async () => {
   renderMyRequests(data);
 };
 
-function renderCalendarGrid(slots) {
-  if (!slots?.length) {
-    slotsBody.innerHTML = `<div class="card"><p class="muted">No upcoming slots available.</p></div>`;
-    return;
-  }
+function getWeekDates() {
+  const now = new Date();
+  const monday = startOfWeek(now);
+  const targetMonday = addDays(monday, weekOffset * 7);
+  return [...Array(7)].map((_, i) => toISODate(addDays(targetMonday, i)));
+}
 
-  const dates = [...new Set(slots.map(s => s.slot_date))].sort();
-  const times = [...new Set(slots.map(s => s.slot_time))].sort();
-
-  const slotByDateTime = new Map();
-  slots.forEach(s => slotByDateTime.set(`${s.slot_date}|${s.slot_time}`, s));
-
-  let html = `<div style="overflow:auto;"><table style="width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e8f1;border-radius:12px;overflow:hidden;">`;
-
-  // Header row
-  html += `<thead><tr>
-    <th style="padding:10px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:100px;">Time</th>
-    ${dates.map(d => `<th style="padding:10px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:150px;">${fmtDate(d)}</th>`).join("")}
-  </tr></thead>`;
-
-  // Body rows (times)
-  html += `<tbody>`;
-  times.forEach(t => {
-    html += `<tr><td style="padding:10px;border-bottom:1px solid #eef2f8;font-weight:700;vertical-align:top;">${t}</td>`;
-
-    dates.forEach(d => {
-      const s = slotByDateTime.get(`${d}|${t}`);
-      if (!s) {
-        html += `<td style="padding:10px;border-bottom:1px solid #eef2f8;background:#fafcff;"><span class="muted">—</span></td>`;
-        return;
-      }
-
-      const isBooked = !!s.is_booked;
-      html += `
-        <td style="padding:10px;border-bottom:1px solid #eef2f8;vertical-align:top;">
-          <div style="display:grid;gap:6px;font-size:13px;">
-            <div>${isBooked ? "-" : subjectDropdownHtml(s.id)}</div>
-            <div>${isBooked ? "Booked/Requested" : "Available"}</div>
-            <div>
-              <button class="btn-mini" style="padding:5px 8px;font-size:12px;" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
-                ${isBooked ? "Unavailable" : "Request"}
-              </button>
-            </div>
-          </div>
-        </td>
-      `;
-    });
-
-    html += `</tr>`;
-  });
-  html += `</tbody></table></div>`;
-
-  slotsBody.innerHTML = html;
-
+function bindSlotButtons() {
   document.querySelectorAll("button[data-slot]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const slotId = Number(btn.dataset.slot);
@@ -144,6 +126,7 @@ function renderCalendarGrid(slots) {
       };
 
       const { error } = await supabase.from("bookings").insert(payload);
+
       if (error) {
         bookingMessage.textContent = error.message;
         btn.disabled = false;
@@ -155,6 +138,109 @@ function renderCalendarGrid(slots) {
       await loadMyRequests();
     });
   });
+}
+
+function renderCalendarGrid(slots) {
+  const weekDates = getWeekDates();
+  const weekSet = new Set(weekDates);
+
+  const weeklySlots = slots.filter(s => weekSet.has(s.slot_date));
+
+  if (!weeklySlots.length) {
+    slotsBody.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div>
+            <button class="btn-mini" id="prevWeekBtn" ${weekOffset<=0 ? "disabled" : ""}>← Previous Week</button>
+            <button class="btn-mini" id="nextWeekBtn" style="margin-left:8px;">Next Week →</button>
+          </div>
+          <strong>Week view</strong>
+        </div>
+        <p class="muted" style="margin-top:10px;">No slots this week.</p>
+      </div>
+    `;
+
+    document.getElementById("prevWeekBtn")?.addEventListener("click", () => {
+      if (weekOffset > 0) weekOffset--;
+      renderCalendarGrid(allSlots);
+    });
+    document.getElementById("nextWeekBtn")?.addEventListener("click", () => {
+      weekOffset++;
+      renderCalendarGrid(allSlots);
+    });
+    return;
+  }
+
+  const times = [...new Set(weeklySlots.map(s => s.slot_time))].sort();
+  const slotByDateTime = new Map();
+  weeklySlots.forEach(s => slotByDateTime.set(`${s.slot_date}|${s.slot_time}`, s));
+
+  let html = `
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+      <div>
+        <button class="btn-mini" id="prevWeekBtn" ${weekOffset<=0 ? "disabled" : ""}>← Previous Week</button>
+        <button class="btn-mini" id="nextWeekBtn" style="margin-left:8px;">Next Week →</button>
+      </div>
+      <strong>${fmtDate(weekDates[0])} - ${fmtDate(weekDates[6])}</strong>
+    </div>
+    <div style="overflow:auto;">
+      <table style="width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e8f1;border-radius:12px;overflow:hidden;">
+        <thead>
+          <tr>
+            <th style="padding:8px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:80px;">Time</th>
+            ${weekDates.map(d => `
+              <th style="padding:8px;border-bottom:1px solid #eef2f8;background:#f7f9ff;text-align:left;min-width:150px;">
+                <div style="font-size:12px;color:#5f6f88;">${weekdayShort(d)}</div>
+                <div>${fmtDate(d)}</div>
+              </th>
+            `).join("")}
+          </tr>
+        </thead>
+        <tbody>
+  `;
+
+  times.forEach(t => {
+    html += `<tr><td style="padding:8px;border-bottom:1px solid #eef2f8;font-weight:700;vertical-align:top;">${t}</td>`;
+
+    weekDates.forEach(d => {
+      const s = slotByDateTime.get(`${d}|${t}`);
+      if (!s) {
+        html += `<td style="padding:8px;border-bottom:1px solid #eef2f8;background:#fafcff;"><span class="muted">—</span></td>`;
+        return;
+      }
+
+      const isBooked = !!s.is_booked;
+      html += `
+        <td style="padding:8px;border-bottom:1px solid #eef2f8;vertical-align:top;">
+          <div style="display:grid;gap:6px;font-size:13px;">
+            <div>${isBooked ? "-" : subjectDropdownHtml(s.id)}</div>
+            <div>${isBooked ? "Booked/Requested" : "Available"}</div>
+            <div>
+              <button class="btn-mini" style="padding:5px 8px;font-size:12px;" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
+                ${isBooked ? "Unavailable" : "Request"}
+              </button>
+            </div>
+          </div>
+        </td>
+      `;
+    });
+
+    html += `</tr>`;
+  });
+
+  html += `</tbody></table></div>`;
+  slotsBody.innerHTML = html;
+
+  document.getElementById("prevWeekBtn")?.addEventListener("click", () => {
+    if (weekOffset > 0) weekOffset--;
+    renderCalendarGrid(allSlots);
+  });
+  document.getElementById("nextWeekBtn")?.addEventListener("click", () => {
+    weekOffset++;
+    renderCalendarGrid(allSlots);
+  });
+
+  bindSlotButtons();
 }
 
 const loadSlots = async () => {
@@ -169,8 +255,9 @@ const loadSlots = async () => {
     return;
   }
 
-  slotMap = new Map((data || []).map(s => [Number(s.id), s]));
-  renderCalendarGrid(data || []);
+  allSlots = data || [];
+  slotMap = new Map(allSlots.map(s => [Number(s.id), s]));
+  renderCalendarGrid(allSlots);
 };
 
 const init = async () => {
@@ -196,4 +283,3 @@ const init = async () => {
 };
 
 init();
-
