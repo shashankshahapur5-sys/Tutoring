@@ -14,10 +14,7 @@ let weekOffset = 0;
 let allSlots = [];
 let slotMap = new Map();
 
-const fmtDate = (d) => {
-  try { return new Date(d + "T00:00:00").toLocaleDateString(); }
-  catch { return d; }
-};
+const fmtDate = (d) => { try { return new Date(d + "T00:00:00").toLocaleDateString(); } catch { return d; } };
 const weekdayShort = (d) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" });
 
 const startOfWeek = (dateObj) => {
@@ -27,18 +24,13 @@ const startOfWeek = (dateObj) => {
   d.setHours(0,0,0,0);
   return d;
 };
-const addDays = (dateObj, n) => {
-  const d = new Date(dateObj);
-  d.setDate(d.getDate() + n);
-  return d;
-};
+const addDays = (dateObj, n) => { const d = new Date(dateObj); d.setDate(d.getDate() + n); return d; };
 const toISODate = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 
 function getWeekDates() {
-  const now = new Date();
-  const monday = startOfWeek(now);
-  const targetMonday = addDays(monday, weekOffset * 7);
-  return [...Array(7)].map((_, i) => toISODate(addDays(targetMonday, i)));
+  const monday = startOfWeek(new Date());
+  const target = addDays(monday, weekOffset * 7);
+  return [...Array(7)].map((_, i) => toISODate(addDays(target, i)));
 }
 
 async function loadAdminCalendar() {
@@ -50,28 +42,27 @@ async function loadAdminCalendar() {
     .order("slot_time", { ascending: true });
 
   if (error) {
-    requestsBody.innerHTML = `<tr><td colspan="8">${error.message}</td></tr>`;
+    requestsBody.innerHTML = `<div class="card"><p class="muted">${error.message}</p></div>`;
     return;
   }
 
   allSlots = data || [];
   slotMap = new Map(allSlots.map(s => [Number(s.id), s]));
-  renderAdminCalendarGrid();
+  renderAdminCalendar();
 }
 
-function renderAdminCalendarGrid() {
+function renderAdminCalendar() {
   const weekDates = getWeekDates();
   const weekSet = new Set(weekDates);
   const weeklySlots = allSlots.filter(s => weekSet.has(s.slot_date));
-
   const times = [...new Set(allSlots.map(s => s.slot_time))].sort();
   const slotByDateTime = new Map();
   weeklySlots.forEach(s => slotByDateTime.set(`${s.slot_date}|${s.slot_time}`, s));
 
   let html = `
-    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
       <div>
-        <button class="btn-mini" id="prevWeekBtn" ${weekOffset<=0 ? "disabled" : ""}>← Previous Week</button>
+        <button class="btn-mini" id="prevWeekBtn" ${weekOffset<=0 ? "disabled":""}>← Previous Week</button>
         <button class="btn-mini" id="nextWeekBtn" style="margin-left:8px;">Next Week →</button>
       </div>
       <strong>${fmtDate(weekDates[0])} - ${fmtDate(weekDates[6])}</strong>
@@ -81,12 +72,10 @@ function renderAdminCalendarGrid() {
         <thead>
           <tr>
             <th style="padding:6px;background:#f7f9ff;border-bottom:1px solid #eef2f8;text-align:left;width:64px;">Time</th>
-            ${weekDates.map(d => `
-              <th style="padding:6px;background:#f7f9ff;border-bottom:1px solid #eef2f8;text-align:left;width:120px;">
-                <div style="font-size:11px;color:#5f6f88;">${weekdayShort(d)}</div>
-                <div>${fmtDate(d)}</div>
-              </th>
-            `).join("")}
+            ${weekDates.map(d => `<th style="padding:6px;background:#f7f9ff;border-bottom:1px solid #eef2f8;text-align:left;width:120px;">
+              <div style="font-size:11px;color:#5f6f88;">${weekdayShort(d)}</div>
+              <div>${fmtDate(d)}</div>
+            </th>`).join("")}
           </tr>
         </thead>
         <tbody>
@@ -102,39 +91,35 @@ function renderAdminCalendarGrid() {
       }
 
       const disabled = !s.is_active;
-      html += `
-        <td style="padding:6px;border-bottom:1px solid #eef2f8;vertical-align:top;">
-          <div style="display:grid;gap:6px;font-size:11px;">
-            <div>${disabled ? "Disabled by admin" : "Enabled"}</div>
-            <div>
-              <button class="btn-mini" style="padding:4px 6px;font-size:10px;${disabled ? "background:#fff;border-color:#3157d5;color:#3157d5;" : ""}"
-                data-toggle-slot="${s.id}" data-next="${disabled ? "enable" : "disable"}">
-                ${disabled ? "Enable" : "Disable"}
-              </button>
-            </div>
-          </div>
-        </td>
-      `;
+      html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;vertical-align:top;">
+        <div style="display:grid;gap:6px;font-size:11px;">
+          <div>${disabled ? "Disabled" : "Enabled"}</div>
+          <button class="btn-mini" style="padding:4px 6px;font-size:10px;${disabled ? "background:#fff;color:#3157d5;border-color:#3157d5;" : ""}"
+            data-toggle-slot="${s.id}" data-next="${disabled ? "enable":"disable"}">
+            ${disabled ? "Enable" : "Disable"}
+          </button>
+        </div>
+      </td>`;
     });
     html += `</tr>`;
   });
 
   html += `</tbody></table></div>`;
-  requestsBody.innerHTML = `<tr><td colspan="8">${html}</td></tr>`;
+  requestsBody.innerHTML = html;
 
   document.getElementById("prevWeekBtn")?.addEventListener("click", () => {
     if (weekOffset > 0) weekOffset--;
-    renderAdminCalendarGrid();
+    renderAdminCalendar();
   });
   document.getElementById("nextWeekBtn")?.addEventListener("click", () => {
     weekOffset++;
-    renderAdminCalendarGrid();
+    renderAdminCalendar();
   });
 
   document.querySelectorAll("button[data-toggle-slot]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const slotId = Number(btn.dataset.toggleSlot);
-      const next = btn.dataset.next; // enable/disable
+      const next = btn.dataset.next;
       const slot = slotMap.get(slotId);
       if (!slot) return;
 

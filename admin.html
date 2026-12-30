@@ -2,39 +2,30 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Admin Portal</title>
+  <title>Admin | Slot Control</title>
   <link rel="stylesheet" href="styles.css">
-  <style>
-    #adminApp{display:none}
-    .admin-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e8f1}
-    .admin-table th,.admin-table td{padding:10px;border-bottom:1px solid #eef2f8;text-align:left}
-    .actions{display:flex;gap:8px}
-    .btn-mini{padding:7px 10px;border-radius:8px;border:1px solid #3157d5;background:#3157d5;color:#fff;font-weight:700;cursor:pointer}
-    .btn-danger{background:#fff;border-color:#d23b3b;color:#d23b3b}
-  </style>
 </head>
 <body>
 <header class="site-header">
   <a class="brand" href="index.html">Shashank Shahapur <span>Tutoring</span></a>
-  <nav><a href="index.html">Home</a><a href="login.html">Login</a></nav>
+  <nav><a href="index.html">Home</a><a href="login.html">Login</a><a href="account.html">Student Portal</a></nav>
 </header>
+
 <main class="page">
   <p class="eyebrow">ADMIN</p>
-  <h1>Booking Requests</h1>
-  <p class="lead" id="adminStatus">Checking admin access…</p>
-  <div id="adminApp">
+  <h1>Weekly Slot Control</h1>
+  <p class="lead" id="adminStatus">Checking admin access...</p>
+
+  <div id="adminApp" style="display:none;">
     <div class="notice"><p id="adminIdentity" class="muted"></p></div>
-    <table class="admin-table">
-      <thead><tr><th>ID</th><th>Student</th><th>Subject</th><th>Date</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead>
-      <tbody id="requestsBody"><tr><td colspan="7">Loading…</td></tr></tbody>
-    </table>
-    <p id="adminMsg" class="muted"></p>
+    <div id="requestsBody">
+      <div class="card"><p class="muted">Loading calendar...</p></div>
+    </div>
+    <p id="adminMsg" class="muted" style="margin-top:10px;"></p>
   </div>
 </main>
+
 <footer><div><strong>Shashank Shahapur Tutoring</strong></div></footer>
-<script type="module" src="js/admin.js?v=admcalendar1"></script>
+<script type="module" src="js/admin.js?v=admcalforce1"></script>
 </body>
 </html>
-
-
-
