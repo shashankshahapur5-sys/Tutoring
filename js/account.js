@@ -1,6 +1,12 @@
 ﻿import { supabase } from "./supabaseClient.js";
 
 const ADMIN_EMAIL = "shashankshahapur5@gmail.com";
+const SUBJECT_OPTIONS = [
+  "Mathematics",
+  "Further Mathematics",
+  "Physics",
+  "Chemistry"
+];
 
 const statusText = document.getElementById("statusText");
 const protectedApp = document.getElementById("protectedApp");
@@ -52,6 +58,11 @@ async function loadMyRequests(){
   renderMyRequests(data);
 }
 
+function subjectDropdownHtml(slotId) {
+  const options = SUBJECT_OPTIONS.map(s => `<option value="${s}">${s}</option>`).join("");
+  return `<select data-subject-for="${slotId}" style="padding:6px 8px;border:1px solid #d9e2f0;border-radius:8px;">${options}</select>`;
+}
+
 async function loadSlots(){
   const { data, error } = await supabase
     .from("slots_with_status")
@@ -60,21 +71,23 @@ async function loadSlots(){
     .order("slot_time",{ascending:true});
 
   if (error) {
-    slotsBody.innerHTML = `<tr><td colspan="4">${error.message}</td></tr>`;
+    slotsBody.innerHTML = `<tr><td colspan="5">${error.message}</td></tr>`;
     return;
   }
 
   slotMap = new Map((data||[]).map(s=>[Number(s.id),s]));
 
   if (!data?.length) {
-    slotsBody.innerHTML = `<tr><td colspan="4">No slots available yet.</td></tr>`;
+    slotsBody.innerHTML = `<tr><td colspan="5">No slots available yet.</td></tr>`;
     return;
   }
 
+  // Now table has 5 columns: Date | Time | Subject | Status | Action
   slotsBody.innerHTML = data.map(s => `
     <tr>
       <td>${fmtDate(s.slot_date)}</td>
       <td>${s.slot_time}</td>
+      <td>${s.is_booked ? "-" : subjectDropdownHtml(s.id)}</td>
       <td>${s.is_booked ? "Booked/Requested" : "Available"}</td>
       <td><button class="btn-mini" data-slot="${s.id}" ${s.is_booked ? "disabled":""}>${s.is_booked ? "Unavailable":"Request"}</button></td>
     </tr>
@@ -85,6 +98,9 @@ async function loadSlots(){
       const slotId = Number(btn.dataset.slot);
       const slot = slotMap.get(slotId);
       if (!slot) return;
+
+      const subjectEl = document.querySelector(`select[data-subject-for="${slotId}"]`);
+      const selectedSubject = subjectEl ? subjectEl.value : "Mathematics";
 
       btn.disabled = true;
       bookingMessage.textContent = "Sending request...";
@@ -97,7 +113,7 @@ async function loadSlots(){
         name: currentUser.user_metadata?.full_name || "Student",
         email: currentUser.email || "",
         level: "A-Level",
-        subject: "Mathematics",
+        subject: selectedSubject,
         notes: "",
         status: "pending"
       };
