@@ -22,7 +22,7 @@ const startOfWeek = (dateObj) => {
   const d = new Date(dateObj);
   const day = (d.getDay() + 6) % 7;
   d.setDate(d.getDate() - day);
-  d.setHours(0, 0, 0, 0);
+  d.setHours(0,0,0,0);
   return d;
 };
 const addDays = (dateObj, n) => { const d = new Date(dateObj); d.setDate(d.getDate() + n); return d; };
@@ -75,41 +75,47 @@ function buildCell(slot) {
   const booking = bookingsBySlot.get(Number(slot.id));
   const disabled = !slot.is_active;
 
-  const toggleBtn = `
-    <button class="btn-mini"
-      style="padding:3px 6px;font-size:10px;${disabled ? "background:#fff;color:#3157d5;border-color:#3157d5;" : ""}"
-      data-toggle-slot="${slot.id}"
-      data-next="${disabled ? "enable" : "disable"}">
-      ${disabled ? "Enable" : "Disable"}
-    </button>
+  const toggleLabel = disabled ? "Enable" : "Disable";
+  const toggleNext = disabled ? "enable" : "disable";
+
+  const toggleHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <span style="font-size:10px;font-weight:700;">${disabled ? "Disabled" : "Enabled"}</span>
+      <button class="btn-mini"
+        style="padding:2px 6px;font-size:10px;line-height:1.2;${disabled ? "background:#fff;color:#3157d5;border-color:#3157d5;" : ""}"
+        data-toggle-slot="${slot.id}"
+        data-next="${toggleNext}">
+        ${toggleLabel}
+      </button>
+    </div>
   `;
 
-  let bookingBlock = `<div class="muted">No booking</div>`;
-  let bookingActions = "";
+  let bookingHTML = `<div class="muted" style="font-size:10px;">No booking</div>`;
+  let actionsHTML = "";
 
   if (booking) {
-    bookingBlock = `
-      <div><strong>${booking.subject || ""}</strong></div>
-      <div class="muted">${booking.name || "Student"} · ${booking.email || ""}</div>
-      <div>Status: ${statusChip(booking.status)}</div>
-      <div class="muted">${booking.admin_note || ""}</div>
+    bookingHTML = `
+      <div style="font-size:11px;"><strong>${booking.subject || ""}</strong></div>
+      <div class="muted" style="font-size:10px;">${booking.name || "Student"} · ${booking.email || ""}</div>
+      <div style="font-size:10px;">Status: ${statusChip(booking.status)}</div>
+      <div class="muted" style="font-size:10px;">${booking.admin_note || ""}</div>
     `;
-    bookingActions = `
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
-        <button class="btn-mini" style="padding:3px 6px;font-size:10px;" data-action="approve" data-id="${booking.id}" ${booking.status==="approved" ? "disabled" : ""}>Approve</button>
-        <button class="btn-mini btn-danger" style="padding:3px 6px;font-size:10px;" data-action="reject" data-id="${booking.id}" ${booking.status==="rejected" ? "disabled" : ""}>Reject</button>
-        <button class="btn-mini" style="padding:3px 6px;font-size:10px;" data-action="release" data-id="${booking.id}" ${booking.status==="cancelled" ? "disabled" : ""}>Release</button>
+
+    actionsHTML = `
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;">
+        <button class="btn-mini" style="padding:2px 6px;font-size:10px;" data-action="approve" data-id="${booking.id}" ${booking.status==="approved" ? "disabled":""}>Approve</button>
+        <button class="btn-mini btn-danger" style="padding:2px 6px;font-size:10px;" data-action="reject" data-id="${booking.id}" ${booking.status==="rejected" ? "disabled":""}>Reject</button>
+        <button class="btn-mini" style="padding:2px 6px;font-size:10px;" data-action="release" data-id="${booking.id}" ${booking.status==="cancelled" ? "disabled":""}>Release</button>
       </div>
     `;
   }
 
   return `
-    <div style="display:grid;gap:5px;font-size:10px;line-height:1.25;">
-      <div>${disabled ? "Disabled" : "Enabled"}</div>
-      <div>${toggleBtn}</div>
-      <hr style="border:none;border-top:1px solid #eef2f8;margin:2px 0;">
-      ${bookingBlock}
-      ${bookingActions}
+    <div style="display:grid;gap:4px;min-height:110px;">
+      ${toggleHTML}
+      <hr style="border:none;border-top:1px solid #eef2f8;margin:0;">
+      ${bookingHTML}
+      ${actionsHTML}
     </div>
   `;
 }
@@ -119,13 +125,14 @@ function renderCalendar() {
   const weekSet = new Set(weekDates);
   const weeklySlots = allSlots.filter(s => weekSet.has(s.slot_date));
   const times = [...new Set(allSlots.map(s => s.slot_time))].sort();
+
   const slotByDateTime = new Map();
   weeklySlots.forEach(s => slotByDateTime.set(`${s.slot_date}|${s.slot_time}`, s));
 
   let html = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
       <div>
-        <button class="btn-mini" id="prevWeekBtn" ${weekOffset<=0 ? "disabled" : ""}>← Previous Week</button>
+        <button class="btn-mini" id="prevWeekBtn" ${weekOffset<=0 ? "disabled":""}>← Previous Week</button>
         <button class="btn-mini" id="nextWeekBtn" style="margin-left:8px;">Next Week →</button>
       </div>
       <strong>${fmtDate(weekDates[0])} - ${fmtDate(weekDates[6])}</strong>
@@ -136,11 +143,10 @@ function renderCalendar() {
           <tr>
             <th style="padding:6px;background:#f7f9ff;border-bottom:1px solid #eef2f8;text-align:left;width:64px;">Time</th>
             ${weekDates.map(d => `
-              <th style="padding:6px;background:#f7f9ff;border-bottom:1px solid #eef2f8;text-align:left;width:130px;">
+              <th style="padding:6px;background:#f7f9ff;border-bottom:1px solid #eef2f8;text-align:left;width:132px;">
                 <div style="font-size:11px;color:#5f6f88;">${weekdayShort(d)}</div>
                 <div>${fmtDate(d)}</div>
-              </th>
-            `).join("")}
+              </th>`).join("")}
           </tr>
         </thead>
         <tbody>
@@ -148,7 +154,6 @@ function renderCalendar() {
 
   times.forEach(t => {
     html += `<tr><td style="padding:6px;border-bottom:1px solid #eef2f8;font-weight:700;vertical-align:top;">${t}</td>`;
-
     weekDates.forEach(d => {
       const slot = slotByDateTime.get(`${d}|${t}`);
       if (!slot) {
@@ -158,7 +163,6 @@ function renderCalendar() {
         html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;vertical-align:top;background:${cellBg};">${buildCell(slot)}</td>`;
       }
     });
-
     html += `</tr>`;
   });
 
@@ -177,7 +181,6 @@ function bindEvents() {
     await refreshRender();
   });
 
-  // Per-cell slot toggle (always by slot id)
   document.querySelectorAll("button[data-toggle-slot]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const slotId = Number(btn.dataset.toggleSlot);
@@ -204,7 +207,6 @@ function bindEvents() {
     });
   });
 
-  // Per-cell booking actions
   document.querySelectorAll("button[data-action]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const id = Number(btn.dataset.id);
