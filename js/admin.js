@@ -57,7 +57,6 @@ async function loadBookingsMap() {
 
   bookingsBySlot = new Map();
   (data || []).forEach(b => {
-    // latest row per slot wins
     if (!bookingsBySlot.has(Number(b.slot_id))) bookingsBySlot.set(Number(b.slot_id), b);
   });
 }
@@ -149,7 +148,8 @@ function renderCalendar() {
         html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;background:#fafcff;">—</td>`;
         return;
       }
-      const cellBg = (!s.is_active) ? "#fff1f1" : "#f2fff5";
+
+      const cellBg = s.is_active ? "#f2fff5" : "#fff1f1";
       html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;vertical-align:top;background:${cellBg};">${buildCell(s)}</td>`;
     });
     html += `</tr>`;
@@ -158,7 +158,6 @@ function renderCalendar() {
   html += `</tbody></table></div>`;
   requestsBody.innerHTML = html;
 
-  // week nav
   document.getElementById("prevWeekBtn")?.addEventListener("click", async () => {
     if (weekOffset > 0) weekOffset--;
     await refreshRender();
@@ -168,7 +167,6 @@ function renderCalendar() {
     await refreshRender();
   });
 
-  // slot toggle
   document.querySelectorAll("button[data-toggle-slot]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const slotId = Number(btn.dataset.toggleSlot);
@@ -195,7 +193,6 @@ function renderCalendar() {
     });
   });
 
-  // booking actions in-cell
   document.querySelectorAll("button[data-action]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const id = Number(btn.dataset.id);
@@ -262,4 +259,3 @@ async function refreshRender() {
     adminMsg.textContent = e?.message || "Failed to load admin calendar.";
   }
 })();
-
