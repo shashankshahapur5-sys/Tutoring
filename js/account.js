@@ -89,7 +89,7 @@ const renderMyRequests = (rows) => {
 
 const loadMyRequests = async () => {
   const { data, error } = await supabase
-    .from("bookings_with_slots")
+    .from("student_approved_bookings")
     .select("*")
     .eq("user_id", currentUser.id)
     .eq("status", "approved")
@@ -295,6 +295,7 @@ const init = async () => {
 };
 
 init();
+
 
 
 
