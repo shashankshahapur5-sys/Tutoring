@@ -78,7 +78,7 @@ const renderMyRequests = (rows) => {
 
   bookingList.innerHTML = rows.map(r => `
     <article class="card">
-      <h3>${r.subject} (${r.level})</h3>
+      <h3>${r.subject}</h3>
       <p><strong>${fmtDate(r.slot_date || r.lesson_date)}</strong> at <strong>${r.slot_time || r.lesson_time}</strong></p>
       <p class="muted">${r.name} · ${r.email}</p>
       <p>Status: ${statusBadge(r.status)}</p>
@@ -92,7 +92,6 @@ const loadMyRequests = async () => {
     .from("student_approved_bookings")
     .select("*")
     .eq("user_id", currentUser.id)
-    .eq("status", "approved")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -295,6 +294,7 @@ const init = async () => {
 };
 
 init();
+
 
 
 
