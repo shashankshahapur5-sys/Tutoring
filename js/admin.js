@@ -20,7 +20,7 @@ const weekdayShort = (d) => new Date(d + "T00:00:00").toLocaleDateString(undefin
 
 const startOfWeek = (dateObj) => {
   const d = new Date(dateObj);
-  const day = (d.getDay() + 6) % 7;
+  const day = (d.getDay() + 6) % 7; // Monday=0
   d.setDate(d.getDate() - day);
   d.setHours(0, 0, 0, 0);
   return d;
@@ -30,8 +30,17 @@ const toISODate = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2
 
 function getWeekDates() {
   const monday = startOfWeek(new Date());
-  const targetMonday = addDays(monday, weekOffset * 7);
-  return [...Array(7)].map((_, i) => toISODate(addDays(targetMonday, i)));
+  const target = addDays(monday, weekOffset * 7);
+  return [...Array(7)].map((_, i) => toISODate(addDays(target, i)));
+}
+
+function statusChip(status) {
+  const v = (status || "pending").toLowerCase();
+  let bg = "#fff5dd", fg = "#8a6200";
+  if (v === "approved") { bg = "#e7f8ee"; fg = "#16784c"; }
+  if (v === "rejected") { bg = "#ffe9e9"; fg = "#a12828"; }
+  if (v === "cancelled") { bg = "#f0f0f0"; fg = "#666"; }
+  return `<span style="display:inline-block;padding:2px 7px;border-radius:999px;background:${bg};color:${fg};font-size:10px;font-weight:700;">${v}</span>`;
 }
 
 async function loadSlots() {
@@ -57,17 +66,9 @@ async function loadBookingsMap() {
 
   bookingsBySlot = new Map();
   (data || []).forEach(b => {
-    if (!bookingsBySlot.has(Number(b.slot_id))) bookingsBySlot.set(Number(b.slot_id), b);
+    const sid = Number(b.slot_id);
+    if (!bookingsBySlot.has(sid)) bookingsBySlot.set(sid, b);
   });
-}
-
-function statusChip(status) {
-  const v = (status || "pending").toLowerCase();
-  let bg = "#fff5dd", fg = "#8a6200";
-  if (v === "approved") { bg = "#e7f8ee"; fg = "#16784c"; }
-  if (v === "rejected") { bg = "#ffe9e9"; fg = "#a12828"; }
-  if (v === "cancelled") { bg = "#f0f0f0"; fg = "#666"; }
-  return `<span style="display:inline-block;padding:2px 7px;border-radius:999px;background:${bg};color:${fg};font-size:10px;font-weight:700;">${v}</span>`;
 }
 
 function buildCell(slot) {
@@ -87,20 +88,26 @@ function buildCell(slot) {
 
     bookingActions = `
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
-        <button class="btn-mini" style="padding:3px 6px;font-size:10px;" data-action="approve" data-id="${booking.id}" ${booking.status==="approved" ? "disabled": ""}>Approve</button>
-        <button class="btn-mini btn-danger" style="padding:3px 6px;font-size:10px;" data-action="reject" data-id="${booking.id}" ${booking.status==="rejected" ? "disabled": ""}>Reject</button>
-        <button class="btn-mini" style="padding:3px 6px;font-size:10px;" data-action="release" data-id="${booking.id}" ${booking.status==="cancelled" ? "disabled": ""}>Release</button>
+        <button class="btn-mini" style="padding:3px 6px;font-size:10px;" data-action="approve" data-id="${booking.id}" ${booking.status==="approved" ? "disabled" : ""}>Approve</button>
+        <button class="btn-mini btn-danger" style="padding:3px 6px;font-size:10px;" data-action="reject" data-id="${booking.id}" ${booking.status==="rejected" ? "disabled" : ""}>Reject</button>
+        <button class="btn-mini" style="padding:3px 6px;font-size:10px;" data-action="release" data-id="${booking.id}" ${booking.status==="cancelled" ? "disabled" : ""}>Release</button>
       </div>
     `;
   }
 
+  const toggleBtn = `
+    <button class="btn-mini"
+      style="padding:3px 6px;font-size:10px;${disabled ? "background:#fff;color:#3157d5;border-color:#3157d5;" : ""}"
+      data-toggle-slot="${slot.id}"
+      data-next="${disabled ? "enable" : "disable"}">
+      ${disabled ? "Enable" : "Disable"}
+    </button>
+  `;
+
   return `
     <div style="display:grid;gap:5px;font-size:10px;line-height:1.25;">
       <div>${disabled ? "Disabled" : "Enabled"}</div>
-      <button class="btn-mini" style="padding:3px 6px;font-size:10px;${disabled ? "background:#fff;color:#3157d5;border-color:#3157d5;" : ""}"
-        data-toggle-slot="${slot.id}" data-next="${disabled ? "enable" : "disable"}">
-        ${disabled ? "Enable" : "Disable"}
-      </button>
+      <div>${toggleBtn}</div>
       <hr style="border:none;border-top:1px solid #eef2f8;margin:2px 0;">
       ${bookingBlock}
       ${bookingActions}
@@ -113,13 +120,14 @@ function renderCalendar() {
   const weekSet = new Set(weekDates);
   const weeklySlots = allSlots.filter(s => weekSet.has(s.slot_date));
   const times = [...new Set(allSlots.map(s => s.slot_time))].sort();
+
   const slotByDateTime = new Map();
   weeklySlots.forEach(s => slotByDateTime.set(`${s.slot_date}|${s.slot_time}`, s));
 
   let html = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
       <div>
-        <button class="btn-mini" id="prevWeekBtn" ${weekOffset<=0 ? "disabled":""}>← Previous Week</button>
+        <button class="btn-mini" id="prevWeekBtn" ${weekOffset<=0 ? "disabled" : ""}>← Previous Week</button>
         <button class="btn-mini" id="nextWeekBtn" style="margin-left:8px;">Next Week →</button>
       </div>
       <strong>${fmtDate(weekDates[0])} - ${fmtDate(weekDates[6])}</strong>
@@ -142,26 +150,30 @@ function renderCalendar() {
 
   times.forEach(t => {
     html += `<tr><td style="padding:6px;border-bottom:1px solid #eef2f8;font-weight:700;vertical-align:top;">${t}</td>`;
-    weekDates.forEach(d => {
-      const s = slotByDateTime.get(`${d}|${t}`);
-      if (!s) {
-        html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;background:#fafcff;">—</td>`;
-        return;
-      }
 
-      const cellBg = s.is_active ? "#f2fff5" : "#fff1f1";
-      html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;vertical-align:top;background:${cellBg};">${buildCell(s)}</td>`;
+    weekDates.forEach(d => {
+      const slot = slotByDateTime.get(`${d}|${t}`);
+      if (!slot) {
+        html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;background:#fafcff;">—</td>`;
+      } else {
+        const cellBg = slot.is_active ? "#f2fff5" : "#fff1f1";
+        html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;vertical-align:top;background:${cellBg};">${buildCell(slot)}</td>`;
+      }
     });
+
     html += `</tr>`;
   });
 
   html += `</tbody></table></div>`;
   requestsBody.innerHTML = html;
+}
 
+function bindEvents() {
   document.getElementById("prevWeekBtn")?.addEventListener("click", async () => {
     if (weekOffset > 0) weekOffset--;
     await refreshRender();
   });
+
   document.getElementById("nextWeekBtn")?.addEventListener("click", async () => {
     weekOffset++;
     await refreshRender();
@@ -234,6 +246,7 @@ async function refreshRender() {
   await loadSlots();
   await loadBookingsMap();
   renderCalendar();
+  bindEvents();
 }
 
 (async function init() {
@@ -259,4 +272,3 @@ async function refreshRender() {
     adminMsg.textContent = e?.message || "Failed to load admin calendar.";
   }
 })();
-
