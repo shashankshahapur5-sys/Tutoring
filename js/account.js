@@ -91,7 +91,8 @@ const loadMyRequests = async () => {
   const { data, error } = await supabase
     .from("bookings_with_slots")
     .select("*")
-    .eq("user_id", currentUser.id).eq("status", "approved")
+    .eq("user_id", currentUser.id)
+    .eq("status", "approved")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -294,6 +295,7 @@ const init = async () => {
 };
 
 init();
+
 
 
 
