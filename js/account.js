@@ -72,7 +72,7 @@ const subjectDropdownHtml = (slotId) => {
 
 const renderMyRequests = (rows) => {
   if (!rows?.length) {
-    bookingList.innerHTML = `<article class="card"><h3>No requests yet</h3><p class="muted">Pick an available slot below.</p></article>`;
+    bookingList.innerHTML = `<article class="card"><h3>No approved bookings yet</h3><p class="muted">Your approved bookings will appear here after admin approval.</p></article>`;
     return;
   }
 
@@ -91,7 +91,7 @@ const loadMyRequests = async () => {
   const { data, error } = await supabase
     .from("bookings_with_slots")
     .select("*")
-    .eq("user_id", currentUser.id)
+    .eq("user_id", currentUser.id).eq("status", "approved")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -294,6 +294,7 @@ const init = async () => {
 };
 
 init();
+
 
 
 
