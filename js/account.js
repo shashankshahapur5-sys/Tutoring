@@ -10,6 +10,9 @@ const SUBJECT_OPTIONS = [
   "Chemistry (GCSE)"
 ];
 
+const HIDE_DISABLED_SLOTS = true; // true = hide disabled slots, false = show greyed
+
+
 const statusText = document.getElementById("statusText");
 const protectedApp = document.getElementById("protectedApp");
 const identity = document.getElementById("identity");
@@ -217,14 +220,15 @@ function renderCalendarGrid(slots) {
       }
 
       const isBooked = !!s.is_booked;
+      const isDisabled = s.is_active === false;
       html += `
         <td style="padding:4px;border-bottom:1px solid #eef2f8;vertical-align:top;">
           <div style="display:grid;gap:4px;font-size:11px;line-height:1.2;">
             <div>${isBooked ? "-" : subjectDropdownHtml(s.id)}</div>
             <div>${isBooked ? "Booked/Requested" : "Available"}</div>
             <div>
-              <button class="btn-mini" style="padding:3px 5px;font-size:10px;" data-slot="${s.id}" ${isBooked ? "disabled" : ""}>
-                ${isBooked ? "Unavailable" : "Request"}
+              <button class="btn-mini" style="padding:3px 5px;font-size:10px;" data-slot="${s.id}" ${(isBooked || isDisabled) ? "disabled" : ""}>
+                ${isDisabled ? "Disabled" : (isBooked ? "Unavailable" : "Request")}
               </button>
             </div>
           </div>
@@ -262,7 +266,7 @@ const loadSlots = async () => {
     return;
   }
 
-  allSlots = data || [];
+  allSlots = (data || []).filter(s => HIDE_DISABLED_SLOTS ? s.is_active !== false : true);
   slotMap = new Map(allSlots.map(s => [Number(s.id), s]));
   renderCalendarGrid(allSlots);
 };
@@ -290,6 +294,7 @@ const init = async () => {
 };
 
 init();
+
 
 
 

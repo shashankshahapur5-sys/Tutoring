@@ -149,7 +149,8 @@ function renderCalendar() {
         html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;background:#fafcff;">—</td>`;
         return;
       }
-      html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;vertical-align:top;">${buildCell(s)}</td>`;
+      const cellBg = (!s.is_active) ? "#fff1f1" : "#f2fff5";
+      html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;vertical-align:top;background:${cellBg};">${buildCell(s)}</td>`;
     });
     html += `</tr>`;
   });
@@ -261,3 +262,4 @@ async function refreshRender() {
     adminMsg.textContent = e?.message || "Failed to load admin calendar.";
   }
 })();
+
