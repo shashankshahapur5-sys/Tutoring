@@ -20,7 +20,7 @@ const weekdayShort = (d) => new Date(d + "T00:00:00").toLocaleDateString(undefin
 
 const startOfWeek = (dateObj) => {
   const d = new Date(dateObj);
-  const day = (d.getDay() + 6) % 7; // Monday=0
+  const day = (d.getDay() + 6) % 7;
   d.setDate(d.getDate() - day);
   d.setHours(0, 0, 0, 0);
   return d;
@@ -75,6 +75,15 @@ function buildCell(slot) {
   const booking = bookingsBySlot.get(Number(slot.id));
   const disabled = !slot.is_active;
 
+  const toggleBtn = `
+    <button class="btn-mini"
+      style="padding:3px 6px;font-size:10px;${disabled ? "background:#fff;color:#3157d5;border-color:#3157d5;" : ""}"
+      data-toggle-slot="${slot.id}"
+      data-next="${disabled ? "enable" : "disable"}">
+      ${disabled ? "Enable" : "Disable"}
+    </button>
+  `;
+
   let bookingBlock = `<div class="muted">No booking</div>`;
   let bookingActions = "";
 
@@ -85,7 +94,6 @@ function buildCell(slot) {
       <div>Status: ${statusChip(booking.status)}</div>
       <div class="muted">${booking.admin_note || ""}</div>
     `;
-
     bookingActions = `
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
         <button class="btn-mini" style="padding:3px 6px;font-size:10px;" data-action="approve" data-id="${booking.id}" ${booking.status==="approved" ? "disabled" : ""}>Approve</button>
@@ -94,15 +102,6 @@ function buildCell(slot) {
       </div>
     `;
   }
-
-  const toggleBtn = `
-    <button class="btn-mini"
-      style="padding:3px 6px;font-size:10px;${disabled ? "background:#fff;color:#3157d5;border-color:#3157d5;" : ""}"
-      data-toggle-slot="${slot.id}"
-      data-next="${disabled ? "enable" : "disable"}">
-      ${disabled ? "Enable" : "Disable"}
-    </button>
-  `;
 
   return `
     <div style="display:grid;gap:5px;font-size:10px;line-height:1.25;">
@@ -120,7 +119,6 @@ function renderCalendar() {
   const weekSet = new Set(weekDates);
   const weeklySlots = allSlots.filter(s => weekSet.has(s.slot_date));
   const times = [...new Set(allSlots.map(s => s.slot_time))].sort();
-
   const slotByDateTime = new Map();
   weeklySlots.forEach(s => slotByDateTime.set(`${s.slot_date}|${s.slot_time}`, s));
 
@@ -179,6 +177,7 @@ function bindEvents() {
     await refreshRender();
   });
 
+  // Per-cell slot toggle (always by slot id)
   document.querySelectorAll("button[data-toggle-slot]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const slotId = Number(btn.dataset.toggleSlot);
@@ -205,6 +204,7 @@ function bindEvents() {
     });
   });
 
+  // Per-cell booking actions
   document.querySelectorAll("button[data-action]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const id = Number(btn.dataset.id);
