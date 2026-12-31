@@ -25,3 +25,93 @@ footer{padding:22px 24px;border-top:1px solid var(--line);margin-top:20px}
 
 
 
+
+
+/* ===== FINAL POLISH: calendars ===== */
+.calendar-wrap { overflow:auto; border:1px solid #e3e8f1; border-radius:12px; background:#fff; }
+.calendar-table { width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed; }
+.calendar-table th, .calendar-table td { border-bottom:1px solid #eef2f8; border-right:1px solid #f3f6fb; vertical-align:top; }
+.calendar-table th:last-child, .calendar-table td:last-child { border-right:none; }
+
+.calendar-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background:#f7f9ff;
+  padding:8px 6px;
+  text-align:left;
+  font-weight:800;
+}
+
+.time-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background:#fff;
+  min-width:72px;
+  max-width:72px;
+  width:72px;
+  font-weight:800;
+  padding:8px 6px;
+}
+
+.time-col.header {
+  z-index: 4;
+  background:#f7f9ff;
+}
+
+.slot-cell {
+  padding:6px;
+  min-width:130px;
+  max-width:130px;
+  width:130px;
+}
+
+.slot-enabled { background:#f2fff5; }
+.slot-disabled { background:#fff1f1; }
+
+.slot-stack {
+  display:grid;
+  gap:5px;
+  font-size:10px;
+  line-height:1.25;
+  min-height:110px;
+}
+
+.slot-actions {
+  display:flex;
+  gap:4px;
+  flex-wrap:wrap;
+}
+
+.btn-mini {
+  padding:4px 8px;
+  border-radius:8px;
+  border:1px solid #3157d5;
+  background:#3157d5;
+  color:#fff;
+  font-weight:700;
+  cursor:pointer;
+}
+.btn-mini:disabled { opacity:.45; cursor:not-allowed; }
+.btn-danger { background:#fff; color:#d23b3b; border-color:#d23b3b; }
+
+.badge {
+  display:inline-block;
+  padding:2px 7px;
+  border-radius:999px;
+  font-size:10px;
+  font-weight:700;
+}
+.badge-pending { background:#fff5dd; color:#8a6200; }
+.badge-approved { background:#e7f8ee; color:#16784c; }
+.badge-rejected { background:#ffe9e9; color:#a12828; }
+.badge-cancelled { background:#f0f0f0; color:#666; }
+
+@media (max-width: 1200px) {
+  .slot-cell { min-width:120px; max-width:120px; width:120px; }
+}
+@media (max-width: 980px) {
+  .slot-cell { min-width:110px; max-width:110px; width:110px; }
+  .time-col { min-width:64px; max-width:64px; width:64px; }
+}
