@@ -13,29 +13,20 @@ const goHome = () => window.location.replace("index.html");
 let weekOffset = 0;
 let allSlots = [];
 let slotMap = new Map();
+let bookingsBySlot = new Map();
 
-const fmtDate = (d) => {
-  try { return new Date(d + "T00:00:00").toLocaleDateString(); }
-  catch { return d; }
-};
+const fmtDate = (d) => { try { return new Date(d + "T00:00:00").toLocaleDateString(); } catch { return d; } };
 const weekdayShort = (d) => new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "short" });
 
 const startOfWeek = (dateObj) => {
   const d = new Date(dateObj);
-  const day = (d.getDay() + 6) % 7; // Mon=0
+  const day = (d.getDay() + 6) % 7;
   d.setDate(d.getDate() - day);
   d.setHours(0, 0, 0, 0);
   return d;
 };
-
-const addDays = (dateObj, n) => {
-  const d = new Date(dateObj);
-  d.setDate(d.getDate() + n);
-  return d;
-};
-
-const toISODate = (d) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const addDays = (dateObj, n) => { const d = new Date(dateObj); d.setDate(d.getDate() + n); return d; };
+const toISODate = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 
 function getWeekDates() {
   const monday = startOfWeek(new Date());
@@ -43,7 +34,7 @@ function getWeekDates() {
   return [...Array(7)].map((_, i) => toISODate(addDays(targetMonday, i)));
 }
 
-async function loadAdminCalendar() {
+async function loadSlots() {
   const { data, error } = await supabase
     .from("availability_slots")
     .select("id,slot_date,slot_time,is_active")
@@ -51,16 +42,74 @@ async function loadAdminCalendar() {
     .order("slot_date", { ascending: true })
     .order("slot_time", { ascending: true });
 
-  if (error) {
-    adminMsg.textContent = error.message;
-    return;
-  }
-
+  if (error) throw error;
   allSlots = data || [];
   slotMap = new Map(allSlots.map(s => [Number(s.id), s]));
 }
 
-function renderAdminCalendarHTML() {
+async function loadBookingsMap() {
+  const { data, error } = await supabase
+    .from("bookings_with_slots")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  bookingsBySlot = new Map();
+  (data || []).forEach(b => {
+    // latest row per slot wins
+    if (!bookingsBySlot.has(Number(b.slot_id))) bookingsBySlot.set(Number(b.slot_id), b);
+  });
+}
+
+function statusChip(status) {
+  const v = (status || "pending").toLowerCase();
+  let bg = "#fff5dd", fg = "#8a6200";
+  if (v === "approved") { bg = "#e7f8ee"; fg = "#16784c"; }
+  if (v === "rejected") { bg = "#ffe9e9"; fg = "#a12828"; }
+  if (v === "cancelled") { bg = "#f0f0f0"; fg = "#666"; }
+  return `<span style="display:inline-block;padding:2px 7px;border-radius:999px;background:${bg};color:${fg};font-size:10px;font-weight:700;">${v}</span>`;
+}
+
+function buildCell(slot) {
+  const booking = bookingsBySlot.get(Number(slot.id));
+  const disabled = !slot.is_active;
+
+  let bookingBlock = `<div class="muted">No booking</div>`;
+  let bookingActions = "";
+
+  if (booking) {
+    bookingBlock = `
+      <div><strong>${booking.subject || ""}</strong></div>
+      <div class="muted">${booking.name || "Student"} · ${booking.email || ""}</div>
+      <div>Status: ${statusChip(booking.status)}</div>
+      <div class="muted">${booking.admin_note || ""}</div>
+    `;
+
+    bookingActions = `
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+        <button class="btn-mini" style="padding:3px 6px;font-size:10px;" data-action="approve" data-id="${booking.id}" ${booking.status==="approved" ? "disabled": ""}>Approve</button>
+        <button class="btn-mini btn-danger" style="padding:3px 6px;font-size:10px;" data-action="reject" data-id="${booking.id}" ${booking.status==="rejected" ? "disabled": ""}>Reject</button>
+        <button class="btn-mini" style="padding:3px 6px;font-size:10px;" data-action="release" data-id="${booking.id}" ${booking.status==="cancelled" ? "disabled": ""}>Release</button>
+      </div>
+    `;
+  }
+
+  return `
+    <div style="display:grid;gap:5px;font-size:10px;line-height:1.25;">
+      <div>${disabled ? "Disabled" : "Enabled"}</div>
+      <button class="btn-mini" style="padding:3px 6px;font-size:10px;${disabled ? "background:#fff;color:#3157d5;border-color:#3157d5;" : ""}"
+        data-toggle-slot="${slot.id}" data-next="${disabled ? "enable" : "disable"}">
+        ${disabled ? "Enable" : "Disable"}
+      </button>
+      <hr style="border:none;border-top:1px solid #eef2f8;margin:2px 0;">
+      ${bookingBlock}
+      ${bookingActions}
+    </div>
+  `;
+}
+
+function renderCalendar() {
   const weekDates = getWeekDates();
   const weekSet = new Set(weekDates);
   const weeklySlots = allSlots.filter(s => weekSet.has(s.slot_date));
@@ -69,28 +118,27 @@ function renderAdminCalendarHTML() {
   weeklySlots.forEach(s => slotByDateTime.set(`${s.slot_date}|${s.slot_time}`, s));
 
   let html = `
-    <section class="card" style="margin-bottom:16px;">
-      <h2 style="margin-top:0;">Weekly Slot Controls</h2>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <div>
-          <button class="btn-mini" id="prevWeekBtn" ${weekOffset <= 0 ? "disabled" : ""}>← Previous Week</button>
-          <button class="btn-mini" id="nextWeekBtn" style="margin-left:8px;">Next Week →</button>
-        </div>
-        <strong>${fmtDate(weekDates[0])} - ${fmtDate(weekDates[6])}</strong>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <div>
+        <button class="btn-mini" id="prevWeekBtn" ${weekOffset<=0 ? "disabled":""}>← Previous Week</button>
+        <button class="btn-mini" id="nextWeekBtn" style="margin-left:8px;">Next Week →</button>
       </div>
-      <div style="overflow:auto;">
-        <table style="width:100%;table-layout:fixed;border-collapse:collapse;background:#fff;border:1px solid #e3e8f1;border-radius:12px;">
-          <thead>
-            <tr>
-              <th style="padding:6px;background:#f7f9ff;border-bottom:1px solid #eef2f8;text-align:left;width:64px;">Time</th>
-              ${weekDates.map(d => `
-                <th style="padding:6px;background:#f7f9ff;border-bottom:1px solid #eef2f8;text-align:left;width:120px;">
-                  <div style="font-size:11px;color:#5f6f88;">${weekdayShort(d)}</div>
-                  <div>${fmtDate(d)}</div>
-                </th>`).join("")}
-            </tr>
-          </thead>
-          <tbody>
+      <strong>${fmtDate(weekDates[0])} - ${fmtDate(weekDates[6])}</strong>
+    </div>
+    <div style="overflow:auto;">
+      <table style="width:100%;table-layout:fixed;border-collapse:collapse;background:#fff;border:1px solid #e3e8f1;border-radius:12px;">
+        <thead>
+          <tr>
+            <th style="padding:6px;background:#f7f9ff;border-bottom:1px solid #eef2f8;text-align:left;width:64px;">Time</th>
+            ${weekDates.map(d => `
+              <th style="padding:6px;background:#f7f9ff;border-bottom:1px solid #eef2f8;text-align:left;width:130px;">
+                <div style="font-size:11px;color:#5f6f88;">${weekdayShort(d)}</div>
+                <div>${fmtDate(d)}</div>
+              </th>
+            `).join("")}
+          </tr>
+        </thead>
+        <tbody>
   `;
 
   times.forEach(t => {
@@ -101,98 +149,25 @@ function renderAdminCalendarHTML() {
         html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;background:#fafcff;">—</td>`;
         return;
       }
-
-      const disabled = !s.is_active;
-      html += `
-        <td style="padding:6px;border-bottom:1px solid #eef2f8;vertical-align:top;">
-          <div style="display:grid;gap:6px;font-size:11px;">
-            <div>${disabled ? "Disabled" : "Enabled"}</div>
-            <button class="btn-mini" style="padding:4px 6px;font-size:10px;${disabled ? "background:#fff;color:#3157d5;border-color:#3157d5;" : ""}"
-              data-toggle-slot="${s.id}" data-next="${disabled ? "enable" : "disable"}">
-              ${disabled ? "Enable" : "Disable"}
-            </button>
-          </div>
-        </td>`;
+      html += `<td style="padding:6px;border-bottom:1px solid #eef2f8;vertical-align:top;">${buildCell(s)}</td>`;
     });
     html += `</tr>`;
   });
 
-  html += `</tbody></table></div></section>`;
-  return html;
-}
+  html += `</tbody></table></div>`;
+  requestsBody.innerHTML = html;
 
-async function loadBookings() {
-  const { data, error } = await supabase
-    .from("bookings_with_slots")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    return `<section class="card"><h2>Booking Requests</h2><p class="muted">${error.message}</p></section>`;
-  }
-
-  if (!data?.length) {
-    return `<section class="card"><h2>Booking Requests</h2><p class="muted">No requests found.</p></section>`;
-  }
-
-  return `
-    <section class="card">
-      <h2 style="margin-top:0;">Booking Requests</h2>
-      <div style="overflow:auto;">
-        <table style="width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e8f1;border-radius:12px;">
-          <thead>
-            <tr>
-              <th style="padding:10px;border-bottom:1px solid #eef2f8;text-align:left;">ID</th>
-              <th style="padding:10px;border-bottom:1px solid #eef2f8;text-align:left;">Student</th>
-              <th style="padding:10px;border-bottom:1px solid #eef2f8;text-align:left;">Subject</th>
-              <th style="padding:10px;border-bottom:1px solid #eef2f8;text-align:left;">Date</th>
-              <th style="padding:10px;border-bottom:1px solid #eef2f8;text-align:left;">Time</th>
-              <th style="padding:10px;border-bottom:1px solid #eef2f8;text-align:left;">Status</th>
-              <th style="padding:10px;border-bottom:1px solid #eef2f8;text-align:left;">Note</th>
-              <th style="padding:10px;border-bottom:1px solid #eef2f8;text-align:left;">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${data.map(r => `
-              <tr>
-                <td style="padding:10px;border-bottom:1px solid #eef2f8;">${r.id}</td>
-                <td style="padding:10px;border-bottom:1px solid #eef2f8;">${r.name}<br><span class="muted">${r.email}</span></td>
-                <td style="padding:10px;border-bottom:1px solid #eef2f8;">${r.subject} (${r.level})</td>
-                <td style="padding:10px;border-bottom:1px solid #eef2f8;">${r.slot_date || r.lesson_date || ""}</td>
-                <td style="padding:10px;border-bottom:1px solid #eef2f8;">${r.slot_time || r.lesson_time || ""}</td>
-                <td style="padding:10px;border-bottom:1px solid #eef2f8;">${r.status || "pending"}</td>
-                <td style="padding:10px;border-bottom:1px solid #eef2f8;">${r.admin_note || ""}</td>
-                <td style="padding:10px;border-bottom:1px solid #eef2f8;">
-                  <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button class="btn-mini" data-action="approve" data-id="${r.id}" ${r.status==="approved" ? "disabled":""}>Approve</button>
-                    <button class="btn-mini btn-danger" data-action="reject" data-id="${r.id}" ${r.status==="rejected" ? "disabled":""}>Reject</button>
-                    <button class="btn-mini" data-action="release" data-id="${r.id}" ${r.status==="cancelled" ? "disabled":""}>Release Slot</button>
-                  </div>
-                </td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  `;
-}
-
-async function renderAdminPage() {
-  const calendarHtml = renderAdminCalendarHTML();
-  const bookingsHtml = await loadBookings();
-  requestsBody.innerHTML = `${calendarHtml}${bookingsHtml}`;
-
+  // week nav
   document.getElementById("prevWeekBtn")?.addEventListener("click", async () => {
     if (weekOffset > 0) weekOffset--;
-    await renderAdminPage();
+    await refreshRender();
   });
-
   document.getElementById("nextWeekBtn")?.addEventListener("click", async () => {
     weekOffset++;
-    await renderAdminPage();
+    await refreshRender();
   });
 
+  // slot toggle
   document.querySelectorAll("button[data-toggle-slot]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const slotId = Number(btn.dataset.toggleSlot);
@@ -215,11 +190,11 @@ async function renderAdminPage() {
       }
 
       adminMsg.textContent = `Slot ${slot.slot_date} ${slot.slot_time} ${next === "enable" ? "enabled" : "disabled"}.`;
-      await loadAdminCalendar();
-      await renderAdminPage();
+      await refreshRender();
     });
   });
 
+  // booking actions in-cell
   document.querySelectorAll("button[data-action]").forEach(btn => {
     btn.addEventListener("click", async () => {
       const id = Number(btn.dataset.id);
@@ -232,16 +207,9 @@ async function renderAdminPage() {
       let status = "pending";
       let note = "";
 
-      if (action === "approve") {
-        status = "approved";
-        note = "Approved by admin";
-      } else if (action === "reject") {
-        status = "rejected";
-        note = "Rejected by admin";
-      } else if (action === "release") {
-        status = "cancelled";
-        note = "Slot released by admin";
-      }
+      if (action === "approve") { status = "approved"; note = "Approved by admin"; }
+      else if (action === "reject") { status = "rejected"; note = "Rejected by admin"; }
+      else if (action === "release") { status = "cancelled"; note = "Slot released by admin"; }
 
       const { error } = await supabase
         .from("bookings")
@@ -259,9 +227,15 @@ async function renderAdminPage() {
       }
 
       adminMsg.textContent = `Request #${id} updated to ${status}.`;
-      await renderAdminPage();
+      await refreshRender();
     });
   });
+}
+
+async function refreshRender() {
+  await loadSlots();
+  await loadBookingsMap();
+  renderCalendar();
 }
 
 (async function init() {
@@ -281,6 +255,9 @@ async function renderAdminPage() {
   adminIdentity.textContent = `Signed in as admin: ${user.email}`;
   adminApp.style.display = "block";
 
-  await loadAdminCalendar();
-  await renderAdminPage();
+  try {
+    await refreshRender();
+  } catch (e) {
+    adminMsg.textContent = e?.message || "Failed to load admin calendar.";
+  }
 })();
